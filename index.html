@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Generación Solar v2 — Nuevos Desafíos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --nd-dark:#2B2E33; --nd-dark-soft:#3a3e44;
+    --nd-yellow:#FFD200; --nd-yellow-soft:#FFE98A; --nd-yellow-bg:#FFF7D6;
+    --bg:#F2F3EF; --card:#FFFFFF; --line:#E4E6E0; --muted:#6B7075; --text:#2B2E33;
+    --shadow:0 4px 18px rgba(43,46,51,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Raleway',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding:24px}
+  .wrap{max-width:1320px;margin:0 auto}
+  header{display:flex;align-items:center;gap:16px;background:var(--nd-dark);border-radius:18px;padding:20px 26px;box-shadow:var(--shadow);margin-bottom:22px}
+  .logo svg{display:block}
+  header .titles h1{font-size:22px;font-weight:800;color:#fff;letter-spacing:.2px;line-height:1.1}
+  header .titles .sub{font-size:12.5px;font-weight:500;color:#a9acb1;margin-top:3px;letter-spacing:.4px;text-transform:uppercase}
+  header .tag{margin-left:auto;background:var(--nd-yellow);color:var(--nd-dark);font-weight:800;font-size:11px;letter-spacing:.6px;text-transform:uppercase;padding:7px 13px;border-radius:8px}
+  .grid{display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:start}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .col-left{display:flex;flex-direction:column;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px}
+  .card h2{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--nd-dark);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:14px;height:14px;background:var(--nd-yellow);border-radius:4px;display:inline-block}
+  .ctrl{margin-bottom:17px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl label{display:block;font-size:12.5px;font-weight:700;margin-bottom:7px;color:var(--nd-dark)}
+  .ctrl .val{font-family:'Montserrat';font-weight:700;color:var(--nd-dark);float:right;font-size:12.5px}
+  .ctrl .val small{color:var(--muted);font-weight:500}
+  select,input[type=number]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-family:'Raleway';font-size:14px;font-weight:600;color:var(--text);background:#fff}
+  select{cursor:pointer}
+  input[type=number]{font-family:'Montserrat'}
+  select:focus,input[type=number]:focus{outline:2px solid var(--nd-yellow);border-color:var(--nd-yellow)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--nd-yellow) 0%,var(--nd-yellow) var(--p,50%),var(--line) var(--p,50%));cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--nd-dark);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--nd-dark);border:3px solid #fff;cursor:pointer}
+  .scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:5px;font-weight:600}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.45}
+  .hint b{color:var(--nd-dark)}
+  .btn-opt{margin-top:9px;width:100%;background:var(--nd-yellow-bg);border:1px solid var(--nd-yellow-soft);color:var(--nd-dark);font-family:'Raleway';font-weight:700;font-size:12px;padding:9px;border-radius:9px;cursor:pointer;transition:.15s}
+  .btn-opt:hover{background:var(--nd-yellow)}
+  .mini{font-size:11px;color:var(--muted);font-weight:600;margin-top:6px}
+  .mini b{font-family:'Montserrat';color:var(--nd-dark)}
+  .derived{background:#FAFBF8;border:1px dashed var(--line);border-radius:10px;padding:11px 13px;margin-top:13px;display:flex;justify-content:space-between;gap:10px}
+  .derived .dv{text-align:center;flex:1}
+  .derived .dv span{display:block;font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .derived .dv b{font-family:'Montserrat';font-weight:800;font-size:18px;color:var(--nd-dark)}
+  /* segmented mode toggle */
+  .modebar{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;gap:5px;box-shadow:var(--shadow);margin-bottom:18px}
+  .modebar button{flex:1;border:none;background:transparent;font-family:'Raleway';font-weight:700;font-size:12.5px;color:var(--muted);padding:10px 8px;border-radius:9px;cursor:pointer;transition:.15s}
+  .modebar button.active{background:var(--nd-dark);color:#fff}
+  .modebar button:not(.active):hover{background:#F2F3EF;color:var(--nd-dark)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media (max-width:680px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:var(--nd-yellow)}
+  .kpi .k-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .kpi .k-val{font-family:'Montserrat';font-weight:800;font-size:24px;color:var(--nd-dark);margin-top:6px;line-height:1}
+  .kpi .k-unit{font-size:12px;font-weight:600;color:var(--muted);margin-left:3px}
+  .kpi .k-sub{font-size:11px;color:var(--muted);margin-top:4px;font-weight:600}
+  .chart-card{padding:22px 22px 18px}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:10px}
+  .chart-head h2{margin-bottom:0}
+  .chart-tools{display:flex;align-items:center;gap:10px}
+  .badge{font-size:11px;font-weight:700;padding:6px 11px;border-radius:8px;background:var(--nd-yellow-bg);border:1px solid var(--nd-yellow-soft);color:var(--nd-dark)}
+  .badge b{font-family:'Montserrat'}
+  .ico-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font-family:'Raleway';font-weight:700;font-size:11.5px;color:var(--nd-dark);cursor:pointer;transition:.15s}
+  .ico-btn:hover{background:var(--nd-dark);color:#fff;border-color:var(--nd-dark)}
+  .legend{display:flex;gap:16px;font-size:12px;font-weight:600;color:var(--muted);margin-top:10px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .swatch{width:13px;height:13px;border-radius:4px;display:inline-block}
+  .chart-box{position:relative;height:360px;margin-top:8px}
+  .detail-head{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .detail-head label{font-size:12px;font-weight:700;color:var(--nd-dark)}
+  .detail-head select{width:auto;min-width:150px;padding:8px 11px}
+  .detail{margin-top:12px;background:#FAFBF8;border:1px dashed var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:12px}
+  .detail .d{font-size:11px;color:var(--muted);font-weight:600}
+  .detail .d b{display:block;font-family:'Montserrat';font-weight:700;font-size:15px;color:var(--nd-dark);margin-top:3px}
+  footer{margin-top:20px;font-size:11px;color:var(--muted);line-height:1.6;text-align:center}
+  footer b{color:var(--nd-dark)}
+  @media print{
+    body{padding:0;background:#fff}
+    .col-left,.modebar,.chart-tools,.detail-head,.btn-opt{display:none!important}
+    .grid{grid-template-columns:1fr}
+    header{box-shadow:none}
+    .card,.kpi{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg width="46" height="46" viewBox="0 0 46 46" fill="none">
+        <circle cx="23" cy="23" r="9" fill="#FFD200"/>
+        <g stroke="#FFD200" stroke-width="2.6" stroke-linecap="round">
+          <line x1="23" y1="3" x2="23" y2="10"/><line x1="23" y1="36" x2="23" y2="43"/>
+          <line x1="3" y1="23" x2="10" y2="23"/><line x1="36" y1="23" x2="43" y2="23"/>
+          <line x1="8.8" y1="8.8" x2="13.6" y2="13.6"/><line x1="32.4" y1="32.4" x2="37.2" y2="37.2"/>
+          <line x1="37.2" y1="8.8" x2="32.4" y2="13.6"/><line x1="13.6" y1="32.4" x2="8.8" y2="37.2"/>
+        </g>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>Simulador de Generación Solar</h1>
+      <div class="sub">Nuevos Desafíos SA · Energía fotovoltaica · v2</div>
+    </div>
+    <div class="tag">Recurso · Generación · Económico</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- CONTROLES -->
+    <div class="col-left">
+
+      <div class="card">
+        <h2>Emplazamiento</h2>
+        <div class="ctrl">
+          <label for="prov">Ubicación (provincia)</label>
+          <select id="prov"></select>
+          <div class="hint" id="geo"></div>
+        </div>
+        <div class="ctrl">
+          <label>Inclinación <span class="val"><span id="tiltV">30</span>°</span></label>
+          <input type="range" id="tilt" min="0" max="60" step="1" value="30">
+          <div class="scale"><span>0° horizontal</span><span>60°</span></div>
+          <button class="btn-opt" id="optBtn">Usar inclinación óptima ▸ <span id="optV">34</span>°</button>
+        </div>
+        <div class="ctrl">
+          <label>Orientación / Acimut <span class="val"><span id="azV">0</span>° <small id="azL">Norte</small></span></label>
+          <input type="range" id="az" min="-90" max="90" step="5" value="0">
+          <div class="scale"><span>Este −90°</span><span>Norte 0°</span><span>Oeste +90°</span></div>
+        </div>
+        <div class="ctrl">
+          <label>Albedo del suelo <span class="val"><span id="albV">0.20</span></span></label>
+          <input type="range" id="alb" min="0" max="0.6" step="0.05" value="0.20">
+          <div class="scale"><span>0 oscuro</span><span>0.6 claro/nieve</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sistema FV</h2>
+        <div class="ctrl">
+          <div class="row2">
+            <div>
+              <label for="wp">Potencia panel <small style="font-weight:500;color:var(--muted)">(Wp)</small></label>
+              <input type="number" id="wp" min="50" max="800" step="5" value="550">
+            </div>
+            <div>
+              <label for="qty">Cantidad paneles</label>
+              <input type="number" id="qty" min="1" max="5000" step="1" value="10">
+            </div>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>Rendimiento del sistema (PR) <span class="val"><span id="prV">80</span>%</span></label>
+          <input type="range" id="pr" min="50" max="100" step="1" value="80">
+          <div class="scale"><span>50%</span><span>100%</span></div>
+          <div class="hint">PR × eficiencia. Real típico: <b>75–82%</b>. A <b>100%</b> el modo Recurso muestra irradiación pura.</div>
+        </div>
+        <div class="derived">
+          <div class="dv"><span>Potencia</span><b id="dKwp">5.5</b><span style="text-transform:none;letter-spacing:0;color:var(--muted)">kWp</span></div>
+          <div class="dv"><span>Área aprox</span><b id="dArea">22</b><span style="text-transform:none;letter-spacing:0;color:var(--muted)">m²</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tarifas (editables)</h2>
+        <div class="ctrl">
+          <div class="row2">
+            <div>
+              <label for="tc">Consumo <small style="font-weight:500;color:var(--muted)">$/kWh</small></label>
+              <input type="number" id="tc" min="0" step="1" value="130">
+            </div>
+            <div>
+              <label for="ti">Inyección <small style="font-weight:500;color:var(--muted)">$/kWh</small></label>
+              <input type="number" id="ti" min="0" step="1" value="65">
+            </div>
+          </div>
+          <button class="btn-opt" id="injBtn">Inyección = 50% del consumo (regla ND)</button>
+        </div>
+        <div class="ctrl">
+          <label>Autoconsumo <span class="val"><span id="acV">70</span>%</span></label>
+          <input type="range" id="ac" min="0" max="100" step="5" value="70">
+          <div class="scale"><span>0%</span><span>100%</span></div>
+          <div class="hint">% de lo generado que se consume en el momento. El resto se inyecta a la red (Net Billing, Ley 27.424).</div>
+        </div>
+        <div class="hint">Valores de referencia editables — actualizá según factura y distribuidora (EDEN/EDENOR/EDESUR/La Pampa).</div>
+      </div>
+
+    </div>
+
+    <!-- RESULTADOS -->
+    <div>
+      <div class="modebar">
+        <button data-mode="recurso">Recurso (kWh/m²)</button>
+        <button data-mode="generacion" class="active">Generación (kWh)</button>
+        <button data-mode="economico">Económico ($)</button>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <h2 id="chartTitle">Generación mensual del sistema</h2>
+          <div class="chart-tools">
+            <span class="badge" id="optBadge">—</span>
+            <button class="ico-btn" id="pngBtn">⤓ PNG</button>
+            <button class="ico-btn" id="pdfBtn">⎙ PDF</button>
+          </div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="chart-box"><canvas id="chart"></canvas></div>
+
+        <div class="detail-head">
+          <label for="month">Mes en detalle:</label>
+          <select id="month"></select>
+        </div>
+        <div class="detail" id="detail"></div>
+      </div>
+
+      <footer>
+        Modelo de transposición <b>HDKR (anisotrópico)</b> + descomposición difusa de Erbs, anclado a irradiación horizontal
+        <b>NASA POWER</b> de la base de Nuevos Desafíos. Generación = HSP&nbsp;plano × kWp × PR. Económico bajo esquema Net Billing (Ley&nbsp;27.424).
+        Valores orientativos para anteproyecto; validar con PVGIS y factura del cliente.
+      </footer>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ===== Datos de provincias: lat, lon, Hh horizontal (kWh/m²/día) ene-dic, inclinación óptima ===== */
+const PROV = {
+  "Buenos Aires":   {lat:-34.60, lon:-58.40, opt:34, hh:[7.19,6.21,4.90,3.63,2.68,2.15,2.40,3.25,4.50,5.39,6.54,7.14]},
+  "Córdoba":        {lat:-31.40, lon:-64.20, opt:30, hh:[6.77,5.98,4.86,3.85,3.05,2.69,3.00,3.87,4.98,5.63,6.46,6.80]},
+  "Santa Fe":       {lat:-31.60, lon:-60.70, opt:30, hh:[6.74,6.04,5.08,3.83,3.26,2.65,3.04,3.92,4.94,5.71,6.61,7.00]},
+  "Mendoza":        {lat:-32.90, lon:-68.80, opt:31, hh:[7.79,6.92,5.38,4.04,2.97,2.49,2.79,3.68,4.98,6.34,7.48,7.93]},
+  "San Juan":       {lat:-31.50, lon:-68.50, opt:30, hh:[7.67,6.92,6.13,4.82,3.60,3.03,3.21,4.14,5.48,6.78,7.77,8.02]},
+  "La Pampa":       {lat:-36.60, lon:-64.30, opt:35, hh:[7.79,6.92,5.21,3.74,2.62,2.11,2.42,3.32,4.59,5.88,7.33,7.84]},
+  "Neuquén":        {lat:-38.95, lon:-68.06, opt:38, hh:[8.14,7.06,5.36,3.55,2.34,1.75,2.03,2.82,4.16,5.79,7.36,8.07]},
+  "Río Negro":      {lat:-40.81, lon:-62.99, opt:39, hh:[8.14,6.85,5.01,3.40,2.31,1.97,2.15,2.86,4.19,5.78,7.47,8.25]},
+  "Catamarca":      {lat:-28.47, lon:-65.78, opt:25, hh:[6.18,5.69,5.07,4.30,3.50,3.22,3.39,4.26,5.40,5.94,6.46,6.54]},
+  "Salta":          {lat:-24.79, lon:-65.41, opt:22, hh:[6.76,6.02,4.99,3.84,3.29,2.99,3.39,4.31,5.15,5.92,6.46,6.81]},
+  "Jujuy":          {lat:-24.19, lon:-65.30, opt:22, hh:[5.99,5.64,5.11,4.45,3.80,3.59,3.77,4.52,5.55,5.97,6.30,6.43]},
+  "Chubut":         {lat:-43.30, lon:-65.10, opt:42, hh:[7.35,6.20,4.53,3.00,2.10,1.82,1.93,2.52,3.78,5.25,6.75,7.43]},
+  "Santa Cruz":     {lat:-51.62, lon:-69.22, opt:48, hh:[6.30,5.45,3.90,2.41,1.70,1.35,1.49,2.03,3.20,4.77,5.98,6.42]},
+  "Tierra del Fuego":{lat:-54.80,lon:-68.30, opt:50, hh:[6.02,4.97,3.52,2.18,1.45,1.01,1.18,1.87,3.00,4.57,5.73,6.27]},
+};
+const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const MES3=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const DIAS=[31,28,31,30,31,30,31,31,30,31,30,31];
+const MEANDAY=[17,47,75,105,135,162,198,228,258,288,318,344];
+const RAD=Math.PI/180, GSC=1367;
+
+/* ===== Modelo físico ===== */
+function decl(n){return 23.45*Math.sin(360*(284+n)/365*RAD);}
+function H0(lat,n){const phi=lat*RAD,d=decl(n)*RAD;let c=-Math.tan(phi)*Math.tan(d);c=Math.max(-1,Math.min(1,c));const ws=Math.acos(c),dr=1+0.033*Math.cos(360*n/365*RAD);return (24*3600*GSC/Math.PI)*dr*(Math.cos(phi)*Math.cos(d)*Math.sin(ws)+ws*Math.sin(phi)*Math.sin(d))/1e6/3.6;}
+function diffFrac(Kt,ws){const w=ws/RAD;if(w<=81.4){if(Kt<0.715)return 1-0.2727*Kt+2.4495*Kt*Kt-11.9514*Kt**3+9.3879*Kt**4;return 0.143;}else{if(Kt<0.722)return 1+0.2832*Kt-2.5557*Kt*Kt+0.8448*Kt**3;return 0.175;}}
+function Rb(lat,sl,az,n){const phi=lat*RAD,d=decl(n)*RAD,b=sl*RAD,g=az*RAD;let num=0,den=0,s=0.25*RAD;let c=-Math.tan(phi)*Math.tan(d);c=Math.max(-1,Math.min(1,c));const ws=Math.acos(c);for(let w=-ws;w<=ws;w+=s){const cz=Math.sin(d)*Math.sin(phi)+Math.cos(d)*Math.cos(phi)*Math.cos(w);if(cz<=0)continue;const ct=Math.sin(d)*Math.sin(phi)*Math.cos(b)+Math.sin(d)*Math.cos(phi)*Math.sin(b)*Math.cos(g)+Math.cos(d)*Math.cos(phi)*Math.cos(b)*Math.cos(w)-Math.cos(d)*Math.sin(phi)*Math.sin(b)*Math.cos(g)*Math.cos(w)-Math.cos(d)*Math.sin(b)*Math.sin(g)*Math.sin(w);num+=Math.max(0,ct)*s;den+=cz*s;}return den<=0?0:num/den;}
+function transpose(lat,sl,az,m,hh,rho){const n=MEANDAY[m],phi=lat*RAD,d=decl(n)*RAD;let c=-Math.tan(phi)*Math.tan(d);c=Math.max(-1,Math.min(1,c));const ws=Math.acos(c),h0=H0(lat,n);const Kt=Math.max(0,Math.min(1,hh/h0));const Hd=Math.max(0,Math.min(1,diffFrac(Kt,ws))),Hb=1-Hd;const b=sl*RAD,rb=Rb(lat,sl,az,n);const Ai=Hb*hh/h0,f=Math.sqrt(Math.max(0,Hb));const R=(Hb+Hd*Ai)*rb+Hd*(1-Ai)*(1+Math.cos(b))/2*(1+f*Math.sin(b/2)**3)+rho*(1-Math.cos(b))/2;return {R,Hh:hh,Ht:hh*R};}
+
+/* anual incidente kWh/m² para una config (para comparación óptimo) */
+function annualInc(p,sl,az,rho){let s=0;for(let m=0;m<12;m++)s+=transpose(p.lat,sl,az,m,p.hh[m],rho).Ht*DIAS[m];return s;}
+
+const $=id=>document.getElementById(id);
+const E={prov:$('prov'),tilt:$('tilt'),tiltV:$('tiltV'),az:$('az'),azV:$('azV'),azL:$('azL'),alb:$('alb'),albV:$('albV'),
+  wp:$('wp'),qty:$('qty'),pr:$('pr'),prV:$('prV'),tc:$('tc'),ti:$('ti'),ac:$('ac'),acV:$('acV'),
+  month:$('month'),geo:$('geo'),optBtn:$('optBtn'),optV:$('optV'),injBtn:$('injBtn'),
+  dKwp:$('dKwp'),dArea:$('dArea'),kpis:$('kpis'),legend:$('legend'),detail:$('detail'),
+  chartTitle:$('chartTitle'),optBadge:$('optBadge')};
+
+Object.keys(PROV).forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;E.prov.appendChild(o);});
+MESES.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m;E.month.appendChild(o);});
+E.prov.value="Buenos Aires"; E.month.value=5;
+
+let MODE="generacion";
+function azLabel(a){if(a===0)return "Norte";return Math.abs(a)+"° "+(a<0?"Este":"Oeste");}
+function fill(input){const min=+input.min,max=+input.max,v=+input.value;input.style.setProperty('--p',((v-min)/(max-min)*100)+'%');}
+function fmt(n){return n.toLocaleString('es-AR',{maximumFractionDigits:0});}
+
+function compute(){
+  const p=PROV[E.prov.value];
+  const sl=+E.tilt.value, az=+E.az.value, rho=+E.alb.value;
+  const wp=+E.wp.value||0, qty=+E.qty.value||0, pr=+E.pr.value/100;
+  const tc=+E.tc.value||0, ti=+E.ti.value||0, ac=+E.ac.value/100;
+  const kwp=wp*qty/1000;
+  const area=qty*(wp/210); // ~210 W/m² módulos actuales
+  const inc=[],gen=[],ahorro=[],ingreso=[];
+  for(let m=0;m<12;m++){
+    const t=transpose(p.lat,sl,az,m,p.hh[m],rho);
+    const mInc=t.Ht*DIAS[m];                 // kWh/m² mes (incidente)
+    const mGen=t.Ht*kwp*pr*DIAS[m];          // kWh mes (sistema)
+    const auto=mGen*ac, exc=mGen*(1-ac);
+    inc.push(mInc); gen.push(mGen);
+    ahorro.push(auto*tc); ingreso.push(exc*ti);
+  }
+  return {p,sl,az,rho,wp,qty,pr,tc,ti,ac,kwp,area,inc,gen,ahorro,ingreso};
+}
+
+let chart, lastImg=null;
+function render(){
+  // labels
+  E.tiltV.textContent=E.tilt.value; E.prV.textContent=E.pr.value; E.acV.textContent=E.ac.value;
+  E.albV.textContent=(+E.alb.value).toFixed(2);
+  E.azV.textContent=E.az.value; E.azL.textContent=azLabel(+E.az.value);
+  [E.tilt,E.az,E.alb,E.pr,E.ac].forEach(fill);
+  const p=PROV[E.prov.value]; E.optV.textContent=p.opt;
+  E.geo.innerHTML=`Lat <b>${p.lat.toFixed(2)}°</b> · Lon <b>${p.lon.toFixed(2)}°</b> · óptimo ~<b>${p.opt}°</b>`;
+
+  const d=compute();
+  E.dKwp.textContent=d.kwp.toFixed(d.kwp<10?2:1);
+  E.dArea.textContent=fmt(d.area);
+
+  // comparación vs óptimo (norte, inclinación óptima)
+  const curAnnual=annualInc(p,d.sl,d.az,d.rho);
+  const optAnnual=annualInc(p,p.opt,0,d.rho);
+  const lossPct=optAnnual>0?((curAnnual-optAnnual)/optAnnual*100):0;
+  if(Math.abs(lossPct)<0.5){E.optBadge.innerHTML=`✓ Config. casi óptima`;}
+  else if(lossPct<0){E.optBadge.innerHTML=`▼ <b>${lossPct.toFixed(1)}%</b> vs óptimo (${p.opt}°, Norte)`;}
+  else {E.optBadge.innerHTML=`▲ <b>+${lossPct.toFixed(1)}%</b> vs ${p.opt}°/Norte`;}
+
+  // series + KPIs + legend según modo
+  const totInc=d.inc.reduce((a,b)=>a+b,0);
+  const totGen=d.gen.reduce((a,b)=>a+b,0);
+  const totAh=d.ahorro.reduce((a,b)=>a+b,0);
+  const totIn=d.ingreso.reduce((a,b)=>a+b,0);
+  let bi=0,wi=0; d.gen.forEach((v,i)=>{if(v>d.gen[bi])bi=i; if(v<d.gen[wi])wi=i;});
+
+  let datasets, yTitle, legendHTML, kpiHTML, title;
+  const selColor=v=>v.map((_,i)=>i===+E.month.value?'#E6B800':'#FFD200');
+
+  if(MODE==="recurso"){
+    title="Irradiación mensual sobre el plano";
+    yTitle="kWh / m² por mes";
+    datasets=[{label:'Incidente',data:d.inc.map(v=>+v.toFixed(1)),backgroundColor:selColor(d.inc),borderRadius:6,barPercentage:0.78,categoryPercentage:0.7}];
+    legendHTML=`<span><i class="swatch" style="background:#FFD200"></i>Irradiación incidente (kWh/m²)</span>`;
+    kpiHTML=[
+      ['Total anual',totInc.toFixed(0),'kWh/m²','Recurso solar sobre el plano'],
+      ['Mejor mes',MES3[d.inc.indexOf(Math.max(...d.inc))],'',Math.max(...d.inc).toFixed(1)+' kWh/m²'],
+      ['Peor mes',MES3[d.inc.indexOf(Math.min(...d.inc))],'',Math.min(...d.inc).toFixed(1)+' kWh/m²'],
+      ['HSP promedio',(totInc/365).toFixed(2),'h/d','kWh/m²/día anual'],
+    ];
+  } else if(MODE==="generacion"){
+    title="Generación mensual del sistema";
+    yTitle="kWh por mes";
+    datasets=[{label:'Generación',data:d.gen.map(v=>+v.toFixed(0)),backgroundColor:selColor(d.gen),borderRadius:6,barPercentage:0.78,categoryPercentage:0.7}];
+    legendHTML=`<span><i class="swatch" style="background:#FFD200"></i>Energía generada (kWh)</span>`;
+    kpiHTML=[
+      ['Generación anual',fmt(totGen),'kWh',d.kwp.toFixed(2)+' kWp · PR '+(d.pr*100).toFixed(0)+'%'],
+      ['Potencia',d.kwp.toFixed(2),'kWp',d.qty+' × '+d.wp+' Wp'],
+      ['Mejor mes',MES3[bi],'',fmt(d.gen[bi])+' kWh'],
+      ['Productividad',(totGen/d.kwp).toFixed(0),'kWh/kWp','rendimiento anual'],
+    ];
+  } else { // economico
+    title="Beneficio mensual estimado";
+    yTitle="$ por mes (ARS)";
+    datasets=[
+      {label:'Ahorro autoconsumo',data:d.ahorro.map(v=>+v.toFixed(0)),backgroundColor:'#FFD200',borderRadius:{topLeft:0,topRight:0},stack:'s',barPercentage:0.72,categoryPercentage:0.72},
+      {label:'Ingreso inyección',data:d.ingreso.map(v=>+v.toFixed(0)),backgroundColor:'#2B2E33',borderRadius:6,stack:'s',barPercentage:0.72,categoryPercentage:0.72},
+    ];
+    legendHTML=`<span><i class="swatch" style="background:#FFD200"></i>Ahorro por autoconsumo</span><span><i class="swatch" style="background:#2B2E33"></i>Ingreso por inyección</span>`;
+    kpiHTML=[
+      ['Beneficio anual','$'+fmt(totAh+totIn),'','autoconsumo + inyección'],
+      ['Ahorro autoconsumo','$'+fmt(totAh),'',(d.ac*100).toFixed(0)+'% · '+d.tc+' $/kWh'],
+      ['Ingreso inyección','$'+fmt(totIn),'',(100-d.ac*100).toFixed(0)+'% · '+d.ti+' $/kWh'],
+      ['Generación anual',fmt(totGen),'kWh',d.kwp.toFixed(2)+' kWp'],
+    ];
+  }
+
+  E.chartTitle.textContent=title;
+  E.legend.innerHTML=legendHTML;
+  E.kpis.innerHTML=kpiHTML.map(k=>`<div class="kpi"><div class="k-label">${k[0]}</div><div class="k-val">${k[1]}<span class="k-unit">${k[2]}</span></div><div class="k-sub">${k[3]}</div></div>`).join('');
+
+  // detalle del mes
+  const m=+E.month.value;
+  const t=transpose(d.p.lat,d.sl,d.az,m,d.p.hh[m],d.rho);
+  E.detail.innerHTML=`
+    <div class="d">Mes<b>${MESES[m]}</b></div>
+    <div class="d">Hh horizontal<b>${t.Hh.toFixed(2)} <small>kWh/m²·d</small></b></div>
+    <div class="d">Factor R<b>${t.R.toFixed(3)}</b></div>
+    <div class="d">H plano<b>${t.Ht.toFixed(2)} <small>kWh/m²·d</small></b></div>
+    <div class="d">Generación<b>${fmt(d.gen[m])} <small>kWh</small></b></div>
+    <div class="d">Beneficio<b>$${fmt(d.ahorro[m]+d.ingreso[m])}</b></div>`;
+
+  const stacked=MODE==="economico";
+  if(!chart){
+    chart=new Chart($('chart'),{type:'bar',data:{labels:MES3,datasets},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},
+          tooltip:{backgroundColor:'#2B2E33',titleFont:{family:'Raleway',weight:'700'},bodyFont:{family:'Montserrat'},padding:11,
+            callbacks:{label:c=>` ${c.dataset.label}: ${MODE==='economico'?'$'+fmt(c.parsed.y):c.parsed.y+(MODE==='recurso'?' kWh/m²':' kWh')}`}}},
+        scales:{x:{stacked,grid:{display:false},ticks:{font:{family:'Raleway',weight:'600',size:12},color:'#6B7075'}},
+          y:{stacked,beginAtZero:true,grid:{color:'#EDEEEA'},ticks:{font:{family:'Montserrat',size:11},color:'#6B7075'},
+            title:{display:true,text:yTitle,font:{family:'Raleway',weight:'700',size:12},color:'#2B2E33'}}}}});
+  } else {
+    chart.data.datasets=datasets;
+    chart.options.scales.x.stacked=stacked; chart.options.scales.y.stacked=stacked;
+    chart.options.scales.y.title.text=yTitle;
+    chart.update();
+  }
+}
+
+/* eventos */
+[E.prov,E.tilt,E.az,E.alb,E.wp,E.qty,E.pr,E.tc,E.ti,E.ac,E.month].forEach(e=>e.addEventListener('input',render));
+E.optBtn.addEventListener('click',()=>{E.tilt.value=PROV[E.prov.value].opt;E.az.value=0;render();});
+E.prov.addEventListener('change',()=>{E.tilt.value=PROV[E.prov.value].opt;render();});
+E.injBtn.addEventListener('click',()=>{E.ti.value=Math.round((+E.tc.value)*0.5);render();});
+document.querySelectorAll('.modebar button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.modebar button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); MODE=b.dataset.mode; render();
+}));
+$('pngBtn').addEventListener('click',()=>{
+  const a=document.createElement('a');a.href=chart.toBase64Image('image/png',1);
+  a.download='generacion-solar-'+E.prov.value.replace(/ /g,'_')+'.png';a.click();
+});
+$('pdfBtn').addEventListener('click',()=>window.print());
+render();
+</script>
+</body>
+</html>
